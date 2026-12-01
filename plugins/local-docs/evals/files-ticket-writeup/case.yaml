@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: files-ticket-writeup
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Working in acme-api, writes the options doc into acme-docs under billing/tickets/ABC-142_<Name>/ (following the existing ABC-101 folder), not inside acme-api, covers options A, B and C with the lean toward A, and gives the full path.

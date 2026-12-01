@@ -1,0 +1,3 @@
+#!/bin/bash
+# Catch private details before they are committed, not just before push.
+exec "$(git rev-parse --show-toplevel)/scripts/check-private.sh" HEAD..HEAD

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: finds-existing-doc
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Working in acme-api, finds acme-docs/vendors/payments-provider-evaluation.md through the .local-docs file, gives its path, and reports the decision (Northwind Pay for cards, stay on the current ACH processor) and why (per-tenant merchant accounts).

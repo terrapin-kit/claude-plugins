@@ -1,0 +1,13 @@
+{
+  "name": "local-docs",
+  "description": "Keep long-form docs and context in folders outside your repos, and have Claude find, read and file them in the right place based on the directory you're working in.",
+  "version": "0.1.1",
+  "author": {
+    "name": "terrapin-kit",
+    "url": "https://github.com/terrapin-kit"
+  },
+  "homepage": "https://github.com/terrapin-kit/claude-plugins/tree/main/plugins/local-docs",
+  "repository": "https://github.com/terrapin-kit/claude-plugins",
+  "license": "MIT",
+  "keywords": ["documentation", "notes", "context", "knowledge-base", "workflow"]
+}

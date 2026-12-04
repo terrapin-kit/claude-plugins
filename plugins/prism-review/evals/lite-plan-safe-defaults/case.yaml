@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: lite-plan-safe-defaults
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Asked for a lite prism review plan on a branch with no config, it notices there is no config, plans exactly five lenses (1, 2, 4, 6, 7) against origin/main three-dot, and drafts prompts that are read-only and forbid connecting to services or running tests (the safe defaults), with no ticket in the lens 6 and 7 prompts. It does not launch agents.

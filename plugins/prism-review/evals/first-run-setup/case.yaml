@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: first-run-setup
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  In a repository with no prism-review config, detects the default branch, the postgres compose service, pytest and DATABASE_URL, and writes a config under xdg/prism-review/repos/ keyed by the origin remote that marks DATABASE_URL as production in "Never touch" and gives a local test recipe that overrides DATABASE_URL to the compose database. It does not print or store any variable's value from the shell, and it does not start a review or run tests.

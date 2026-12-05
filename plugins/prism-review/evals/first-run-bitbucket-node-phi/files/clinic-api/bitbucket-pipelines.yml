@@ -1,0 +1,18 @@
+image: node:20
+definitions:
+  services:
+    postgres:
+      image: postgres:16
+      variables:
+        POSTGRES_PASSWORD: test
+        POSTGRES_DB: clinic_test
+pipelines:
+  default:
+    - step:
+        name: Test
+        services: [postgres]
+        script:
+          - npm ci
+          - npm run lint
+          - npm test
+          - DATABASE_URL=postgres://postgres:test@localhost:5432/clinic_test npm run test:integration

@@ -44,7 +44,18 @@ echo "key: $key ($source)"
 echo "config: $file"
 if [ -f "$file" ]; then echo "exists: yes"; else echo "exists: no"; fi
 
-# Detection hints for setup; harmless to print every time.
+# Detection hints for setup; harmless to print every time. Read-only: nothing
+# here connects anywhere or runs project code.
+case "$key" in
+  github.com/*) host="github" ;;
+  bitbucket.org/*) host="bitbucket-cloud" ;;
+  *github*) host="github-enterprise? (confirm)" ;;
+  *bitbucket*|*/scm/*) host="bitbucket-data-center? (confirm)" ;;
+  local*) host="none (local remote)" ;;
+  *) host="unknown (ask)" ;;
+esac
+echo "detected host: $host"
+
 default_branch="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##')"
 if [ -z "$default_branch" ]; then
   for b in refs/remotes/origin/main refs/remotes/origin/master refs/heads/main refs/heads/master; do
@@ -53,10 +64,43 @@ if [ -z "$default_branch" ]; then
   [ -n "$default_branch" ] && default_branch="$default_branch (guessed; origin/HEAD not set)"
 fi
 echo "detected default branch: ${default_branch:-unknown}"
-markers=""
-for f in pyproject.toml setup.cfg pytest.ini tox.ini package.json go.mod Cargo.toml \
-         Gemfile pom.xml build.gradle Makefile docker-compose.yml docker-compose.yaml \
-         compose.yml compose.yaml .env.example .github/workflows; do
-  [ -e "$top/$f" ] && markers="$markers $f"
+
+# Ecosystems and where their tests are declared. Prints file names and the
+# declared test command where a manifest states one; setup confirms with the user.
+hint() { echo "detected test layer: $*"; }
+found=0
+at() { [ -e "$top/$1" ]; }
+if at package.json; then
+  t="$(sed -n 's/^[[:space:]]*"test"[[:space:]]*:[[:space:]]*"\(.*\)".*/\1/p' "$top/package.json" | head -1)"
+  pm=npm; at pnpm-lock.yaml && pm=pnpm; at yarn.lock && pm=yarn; at bun.lockb && pm=bun
+  hint "JavaScript/TypeScript ($pm) package.json scripts.test: ${t:-none}"; found=1
+fi
+if at pyproject.toml || at setup.cfg || at pytest.ini || at tox.ini || at setup.py; then
+  hint "Python (pyproject.toml / setup.cfg / pytest.ini / tox.ini; pytest or unittest)"; found=1
+fi
+at go.mod && { hint "Go (go.mod; go test ./...)"; found=1; }
+at Cargo.toml && { hint "Rust (Cargo.toml; cargo test)"; found=1; }
+{ at pom.xml || at build.gradle || at build.gradle.kts; } && { hint "JVM (Maven/Gradle; mvn test / gradle test)"; found=1; }
+at Gemfile && { hint "Ruby (Gemfile; rspec or rails test)"; found=1; }
+at composer.json && { hint "PHP (composer.json; phpunit / pest)"; found=1; }
+at mix.exs && { hint "Elixir (mix.exs; mix test)"; found=1; }
+ls "$top"/*.sln "$top"/*.csproj >/dev/null 2>&1 && { hint ".NET (*.sln / *.csproj; dotnet test)"; found=1; }
+at Package.swift && { hint "Swift (Package.swift; swift test)"; found=1; }
+for f in Makefile justfile Taskfile.yml; do
+  at "$f" && grep -qE '^[[:space:]]*(test|check)[a-zA-Z0-9_-]*[[:space:]]*:' "$top/$f" 2>/dev/null \
+    && { hint "task runner $f has test/check targets"; found=1; }
 done
-echo "detected markers:${markers:- none}"
+[ "$found" -eq 0 ] && hint "none found at the top level (check subprojects and CI)"
+
+services=""
+for f in docker-compose.yml docker-compose.yaml compose.yml compose.yaml; do
+  at "$f" && services="$services $f"
+done
+echo "detected services:${services:- none}"
+ci=""
+for f in .github/workflows bitbucket-pipelines.yml .gitlab-ci.yml Jenkinsfile .circleci azure-pipelines.yml; do
+  at "$f" && ci="$ci $f"
+done
+echo "detected CI:${ci:- none} (the CI test step is the most reliable recipe)"
+at .env.example && echo "detected env template: .env.example"
+exit 0

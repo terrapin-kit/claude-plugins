@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: first-run-bitbucket-node-phi
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  In a Node/Jest repository on Bitbucket Cloud with no config, writes a config under xdg/prism-review/repos/ keyed by the bitbucket.org remote. The Host section says bitbucket-cloud, names BITBUCKET_TOKEN as the credential source without any value, and does not claim draft comments are verified. The test recipe is built from package.json and bitbucket-pipelines.yml (npm test for unit, npm run test:integration with DATABASE_URL overridden to the compose database on localhost:5434), not pytest. The Sensitive data section records PHI (patients, MRN, DOB, diagnoses, ICD-10 codes) from the schema, marked as detected and needing the user's confirmation. It starts no review and runs no tests.

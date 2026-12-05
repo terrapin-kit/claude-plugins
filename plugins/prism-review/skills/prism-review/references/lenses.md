@@ -29,8 +29,8 @@ checks, and running the tests. Fold the judgement parts into the agents you keep
 tell lens 7 to also judge the tests (do they prove what their names say, could they
 pass with the code broken, are they flaky) and docs drift, and tell lens 1 to
 check that every claim in the contracts is true of the code. In the review doc say
-which lenses were skipped. When the PR is large or touches money, state or
-concurrency, prefer the default tier.
+which lenses were skipped. When the PR is large, or touches money, sensitive data
+(PHI, PII, credentials; see below), state or concurrency, prefer the default tier.
 
 ## Sending the agents
 
@@ -40,7 +40,8 @@ notes.
 
 Every prompt includes:
 
-- PR number and author, the worktree path, the detached head sha.
+- The pull request (number, author, host), the worktree path, the detached head
+  sha.
 - The diff command: `git diff origin/<base>...HEAD` (three-dot, against the remote
   base, never a local branch: a stale local base makes untouched files look like
   part of the PR).
@@ -49,10 +50,13 @@ Every prompt includes:
 - The config's **Never touch** section, verbatim, plus: "Do not connect to any
   service and do not run tests; tests are run separately." (Lens 8 is the one
   exception, below.) With no config, the safe default: no services, no tests.
+- The config's **Sensitive data** section, verbatim, when it declares any (all
+  lenses, including 6, 7 and 8: it is a fact about the system, not a finding, so
+  it doesn't anchor them).
 - What to return: file:line, severity (blocker / major / minor / nit), a concrete
   failure scenario for each finding, under 900 words.
 
-Two rules go in every prompt:
+Two rules go in every prompt, and a third when the system handles sensitive data:
 
 - **False red is as serious as false green when the code is a check or a gate.** A
   verifier, alarm or cut-over gate that fails on a correct system under normal
@@ -61,6 +65,39 @@ Two rules go in every prompt:
 - **Judge against the named caller.** If a docstring, the ticket or the spec names
   a future caller (for example "called before every saga step"), judge cost and
   behaviour as that caller will use it, not only as the PR's own CLI or test does.
+- **Sensitive data is part of correctness.** When the config declares PHI, PII,
+  payment data or credentials: any path by which the change exposes them more
+  widely than before (to logs, error messages, analytics or telemetry, caches,
+  exports, URLs, third parties, test fixtures, a broader role or tenant) is at
+  least a major, and a blocker when it is reachable in production. Never copy
+  real sensitive values into a finding; describe them.
+
+### Sensitive data, when it applies
+
+Decide relevance from the config's **Sensitive data** section and the diff: does
+the change read, write, move, log, cache, export or authorise access to data of a
+declared kind? If none is declared but the diff plainly handles it (a `patients`
+table, card numbers, `ssn`), treat it as relevant, say so in the review doc, and
+offer to add it to the config. When relevant, lens 2 gets the full check below,
+and lenses 4 and 5 get their parts of it:
+
+- **Exposure:** logs and log levels, exception messages and stack traces, API
+  responses and over-fetching, analytics and error-tracking payloads, URLs and
+  query strings, client bundles, caches and search indexes, exports and reports.
+- **Access:** authorisation on every new read path, tenant and role scoping,
+  minimum necessary (for PHI), service accounts and background jobs that bypass
+  user checks.
+- **Storage and lifecycle:** encryption at rest and in transit, new copies
+  (denormalised columns, snapshots, backups, queues), retention and deletion
+  (does a delete or a right-to-erasure path reach the new copy?), audit logging
+  of access where the domain requires it.
+- **Leaving the system:** new third parties, vendors, LLM or ML calls, email or
+  SMS content, webhooks; whether an agreement (e.g. a HIPAA BAA) covers them is a
+  question for the user, not a finding to assert.
+- **Tests and fixtures (lens 5):** real-looking or real data in fixtures, seeds,
+  snapshots and recorded HTTP cassettes.
+- **Identity (lens 4):** natural keys built from personal data (email as a key,
+  SSN in an id), and pseudonymised ids that can be joined back.
 
 ## The lenses
 
@@ -68,12 +105,14 @@ Two rules go in every prompt:
    (every table, endpoint, field...) and tabulate each against each criterion.
    Flag deviations and anything the ticket says is deferred that snuck in.
 
-2. **Domain semantics and migration.** How the technology behaves for this change,
+2. **Domain semantics, data handling and migration.** How the technology behaves
+   for this change,
    using the config's **Stack notes** (for example, for ClickHouse: ORDER BY or
    primary key changes on existing tables, engine and dedup semantics, ALIAS vs
    MATERIALIZED, readers broken by a schema change). Without notes, name the
-   stack from the diff and dependencies and check its known traps. Gets the writer
-   table if there is one.
+   stack from the diff and dependencies and check its known traps. When sensitive
+   data is relevant, it also does the full sensitive-data check above. Gets the
+   writer table if there is one.
 
 3. **Scope and unrelated changes.** Classify every changed source file as (a)
    necessary consequence, (b) incidental refactor, (c) unrelated behaviour change.
@@ -129,10 +168,13 @@ Two rules go in every prompt:
    brief as lens 7, run separately and told not to look at any review notes, plus
    permission to edit a **scratch worktree** (a detached copy at the head, created
    for this lens and removed after the round, on the user's own PR as well) and to
-   write tests in new files (named so they sort last and are obviously temporary,
-   e.g. `test_zz_review_*`) that it runs against local services only, using the
-   config's **Local test recipe** verbatim, including every env override, one test
-   process at a time, with bounded waits and a per-test timeout. Every finding is
+   write tests in new files, in the project's own test framework and layout, named
+   so they are obviously temporary (e.g. `test_zz_review_*.py`,
+   `zz_review.test.ts`, `zz_review_test.go`, `ZzReviewTest.java`). It runs them
+   against local services only, using the config's **Local test recipe** verbatim,
+   including every env override and its "one test" command, one test process at a
+   time, with bounded waits and the framework's per-test timeout. Test data is
+   synthetic, never copied from a real record. Every finding is
    labelled "reproduced: <test and failing assertion>" or "reasoned only". With no
    local test recipe in the config, it reasons only. Don't run your own tests while
    it runs.

@@ -1,0 +1,13 @@
+{
+  "name": "prism-review",
+  "description": "Review a GitHub or Bitbucket pull request with parallel read-only agents that each read it from a different angle, verify their findings, run the project's tests safely in any language, weigh sensitive data such as PHI and PII, and draft review comments for you to submit.",
+  "version": "0.1.0",
+  "author": {
+    "name": "terrapin-kit",
+    "url": "https://github.com/terrapin-kit"
+  },
+  "homepage": "https://github.com/terrapin-kit/claude-plugins/tree/main/plugins/prism-review",
+  "repository": "https://github.com/terrapin-kit/claude-plugins",
+  "license": "MIT",
+  "keywords": ["code-review", "pull-request", "github", "bitbucket", "agents", "testing", "security", "privacy"]
+}
